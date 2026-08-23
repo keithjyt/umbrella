@@ -1,0 +1,2279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Future Smart Solar Fan Umbrella</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+html,
+body {
+    margin: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+
+    font-family: Arial, Helvetica, sans-serif;
+
+    background:
+        radial-gradient(
+            circle at 50% 40%,
+            #354453 0%,
+            #18222d 42%,
+            #0b1118 100%
+        );
+}
+
+canvas {
+    display: block;
+}
+
+#info {
+    position: fixed;
+    z-index: 20;
+
+    top: 16px;
+    left: 28px;
+
+    padding: 15px 20px;
+
+    color: white;
+
+    background:
+        rgba(7, 13, 20, 0.74);
+
+    border:
+        1px solid rgba(55, 195, 255, 0.55);
+
+    border-radius: 15px;
+
+    backdrop-filter: blur(12px);
+
+    box-shadow:
+        0 0 30px
+        rgba(0, 150, 255, 0.2);
+
+    pointer-events: none;
+}
+
+#info h2 {
+    margin: 0 0 5px;
+
+    font-size: 18px;
+
+    letter-spacing: 2px;
+}
+
+#info p {
+    margin: 0;
+
+    color: #a8ddff;
+
+    font-size: 11px;
+
+    letter-spacing: 1px;
+}
+
+#loading {
+    position: fixed;
+
+    inset: 0;
+
+    z-index: 100;
+
+    display: flex;
+
+    align-items: center;
+    justify-content: center;
+
+    color: #4ccfff;
+
+    background: #091119;
+
+    font-size: 17px;
+
+    letter-spacing: 4px;
+}
+</style>
+</head>
+
+<body>
+
+<div id="loading">
+    INITIALIZING SMART SOLAR UMBRELLA...
+</div>
+
+<div id="info">
+    <h2>SMART SOLAR UMBRELLA</h2>
+    <p>DRAG TO ROTATE • SCROLL TO ZOOM</p>
+</div>
+
+
+<script type="importmap">
+{
+    "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/"
+    }
+}
+</script>
+
+
+<script type="module">
+
+import * as THREE from "three";
+
+import {
+    OrbitControls
+}
+from
+"three/addons/controls/OrbitControls.js";
+
+
+/* =========================================================
+   SCENE
+========================================================= */
+
+const scene =
+    new THREE.Scene();
+
+scene.background =
+    new THREE.Color(
+        0x111a23
+    );
+
+
+/* =========================================================
+   CAMERA
+========================================================= */
+
+const camera =
+    new THREE.PerspectiveCamera(
+        45,
+
+        window.innerWidth /
+        window.innerHeight,
+
+        0.1,
+
+        100
+    );
+
+camera.position.set(
+    6.5,
+    3.9,
+    8.2
+);
+
+
+/* =========================================================
+   RENDERER
+========================================================= */
+
+const renderer =
+    new THREE.WebGLRenderer({
+        antialias: true
+    });
+
+renderer.setSize(
+    window.innerWidth,
+    window.innerHeight
+);
+
+renderer.setPixelRatio(
+    Math.min(
+        window.devicePixelRatio,
+        2
+    )
+);
+
+renderer.outputColorSpace =
+    THREE.SRGBColorSpace;
+
+renderer.toneMapping =
+    THREE.ACESFilmicToneMapping;
+
+renderer.toneMappingExposure =
+    1.55;
+
+renderer.shadowMap.enabled =
+    true;
+
+renderer.shadowMap.type =
+    THREE.PCFSoftShadowMap;
+
+document.body.appendChild(
+    renderer.domElement
+);
+
+
+/* =========================================================
+   HELPER FUNCTION
+========================================================= */
+
+function makeCylinderBetween(pointA, pointB, radius, material, radialSegments = 8) {
+    const direction = new THREE.Vector3().subVectors(pointB, pointA);
+    const orientation = new THREE.Matrix4();
+    orientation.lookAt(pointA, pointB, new THREE.Object3D().up);
+    orientation.multiply(new THREE.Matrix4().set(
+        1, 0, 0, 0,
+        0, 0, 1, 0,
+        0, -1, 0, 0,
+        0, 0, 0, 1
+    ));
+
+    const edgeGeometry = new THREE.CylinderGeometry(radius, radius, direction.length(), radialSegments);
+    const mesh = new THREE.Mesh(edgeGeometry, material);
+
+    mesh.applyMatrix4(orientation);
+    mesh.position.copy(pointA).add(pointB).multiplyScalar(0.5);
+
+    return mesh;
+}
+
+
+/* =========================================================
+   CONTROLS
+========================================================= */
+
+const controls =
+    new OrbitControls(
+        camera,
+        renderer.domElement
+    );
+
+controls.enableDamping =
+    true;
+
+controls.dampingFactor =
+    0.06;
+
+controls.minDistance =
+    4;
+
+controls.maxDistance =
+    14;
+
+controls.target.set(
+    0,
+    1.4,
+    0
+);
+
+
+/* =========================================================
+   LIGHTING
+========================================================= */
+
+const ambient =
+    new THREE.AmbientLight(
+        0xffffff,
+        2.5
+    );
+
+scene.add(
+    ambient
+);
+
+
+const hemisphere =
+    new THREE.HemisphereLight(
+        0xeaf7ff,
+        0x394958,
+        3
+    );
+
+scene.add(
+    hemisphere
+);
+
+
+/* Main light */
+
+const keyLight =
+    new THREE.DirectionalLight(
+        0xffffff,
+        4.8
+    );
+
+keyLight.position.set(
+    5,
+    9,
+    8
+);
+
+keyLight.castShadow =
+    true;
+
+keyLight.shadow.mapSize.width =
+    2048;
+
+keyLight.shadow.mapSize.height =
+    2048;
+
+scene.add(
+    keyLight
+);
+
+
+/* Left light */
+
+const leftLight =
+    new THREE.DirectionalLight(
+        0xb7dcff,
+        3.2
+    );
+
+leftLight.position.set(
+    -7,
+    5,
+    5
+);
+
+scene.add(
+    leftLight
+);
+
+
+/* Right light */
+
+const rightLight =
+    new THREE.DirectionalLight(
+        0xffffff,
+        3
+    );
+
+rightLight.position.set(
+    7,
+    5,
+    -5
+);
+
+scene.add(
+    rightLight
+);
+
+
+/* Front light */
+
+const frontLight =
+    new THREE.PointLight(
+        0xffffff,
+        7,
+        16
+    );
+
+frontLight.position.set(
+    0,
+    4,
+    7
+);
+
+scene.add(
+    frontLight
+);
+
+
+/* Top light */
+
+const topLight =
+    new THREE.PointLight(
+        0xffffff,
+        5,
+        13
+    );
+
+topLight.position.set(
+    0,
+    8,
+    0
+);
+
+scene.add(
+    topLight
+);
+
+
+/* Blue futuristic light */
+
+const blueLight =
+    new THREE.PointLight(
+        0x008cff,
+        8,
+        10
+    );
+
+blueLight.position.set(
+    0,
+    3,
+    0
+);
+
+scene.add(
+    blueLight
+);
+
+
+/* =========================================================
+   MATERIALS
+========================================================= */
+
+const fabricMaterial =
+    new THREE.MeshStandardMaterial({
+
+        color:
+            0x252d38,
+
+        roughness:
+            0.7,
+
+        metalness:
+            0.03,
+
+        side:
+            THREE.DoubleSide
+    });
+
+
+const blackMetal =
+    new THREE.MeshStandardMaterial({
+
+        color:
+            0x252c35,
+
+        roughness:
+            0.24,
+
+        metalness:
+            0.78
+    });
+
+
+const darkMetal =
+    new THREE.MeshStandardMaterial({
+
+        color:
+            0x46515e,
+
+        roughness:
+            0.27,
+
+        metalness:
+            0.72
+    });
+
+
+const fanDark =
+    new THREE.MeshStandardMaterial({
+
+        color:
+            0x10151b,
+
+        roughness:
+            0.3,
+
+        metalness:
+            0.82
+    });
+
+
+const fanBladeMaterial =
+    new THREE.MeshStandardMaterial({
+
+        color:
+            0x687582,
+
+        roughness:
+            0.22,
+
+        metalness:
+            0.76,
+
+        side:
+            THREE.DoubleSide
+    });
+
+
+/* Solar panel material */
+
+const solarMaterial =
+    new THREE.MeshStandardMaterial({
+
+        color:
+            0x06243b,
+
+        roughness:
+            0.28,
+
+        metalness:
+            0.65,
+
+        side:
+            THREE.DoubleSide
+    });
+
+
+const blueMaterial =
+    new THREE.MeshBasicMaterial({
+
+        color:
+            0x008cff
+    });
+
+
+const cyanMaterial =
+    new THREE.MeshBasicMaterial({
+
+        color:
+            0x55d5ff
+    });
+
+
+const solarGridMaterial =
+    new THREE.MeshBasicMaterial({
+
+        color:
+            0x19a9ed
+    });
+
+
+/* =========================================================
+   MAIN UMBRELLA
+========================================================= */
+
+const umbrella =
+    new THREE.Group();
+
+scene.add(
+    umbrella
+);
+
+
+/* =========================================================
+   DIMENSIONS
+========================================================= */
+
+const canopyRadius =
+    3.25;
+
+const canopyCenterY =
+    3.65;
+
+const canopyDrop =
+    1.05;
+
+const panelCount =
+    12;
+
+
+/* =========================================================
+   CANOPY
+========================================================= */
+
+const radialSteps =
+    14;
+
+
+for (
+    let p = 0;
+    p < panelCount;
+    p++
+) {
+
+    const startAngle =
+        (p / panelCount) *
+        Math.PI *
+        2;
+
+    const endAngle =
+        ((p + 1) / panelCount) *
+        Math.PI *
+        2;
+
+
+    const vertices = [];
+
+    const indices = [];
+
+
+    for (
+        let r = 0;
+        r <= radialSteps;
+        r++
+    ) {
+
+        const radius =
+            canopyRadius *
+            (r / radialSteps);
+
+
+        for (
+            let side = 0;
+            side <= 1;
+            side++
+        ) {
+
+            const angle =
+                THREE.MathUtils.lerp(
+                    startAngle,
+                    endAngle,
+                    side
+                );
+
+
+            const normalized =
+                radius /
+                canopyRadius;
+
+
+            const y =
+                canopyCenterY -
+                canopyDrop *
+                Math.pow(
+                    normalized,
+                    2
+                );
+
+
+            vertices.push(
+
+                radius *
+                Math.cos(angle),
+
+                y,
+
+                radius *
+                Math.sin(angle)
+
+            );
+        }
+    }
+
+
+    for (
+        let r = 0;
+        r < radialSteps;
+        r++
+    ) {
+
+        const current =
+            r * 2;
+
+        const next =
+            (r + 1) * 2;
+
+
+        indices.push(
+            current,
+            next,
+            next + 1
+        );
+
+        indices.push(
+            current,
+            next + 1,
+            current + 1
+        );
+    }
+
+
+    const geometry =
+        new THREE.BufferGeometry();
+
+
+    geometry.setAttribute(
+        "position",
+
+        new THREE.Float32BufferAttribute(
+            vertices,
+            3
+        )
+    );
+
+
+    geometry.setIndex(
+        indices
+    );
+
+    geometry.computeVertexNormals();
+
+
+    const panel =
+        new THREE.Mesh(
+            geometry,
+            fabricMaterial
+        );
+
+
+    panel.castShadow =
+        true;
+
+    panel.receiveShadow =
+        true;
+
+
+    umbrella.add(
+        panel
+    );
+}
+
+
+/* =========================================================
+   SOLAR PANELS
+========================================================= */
+
+const solarGroup =
+    new THREE.Group();
+
+umbrella.add(
+    solarGroup
+);
+
+
+const solarSections =
+    12;
+
+
+const solarInnerRadius =
+    0.88;
+
+
+const solarOuterRadius =
+    2.75;
+
+
+const solarRows =
+    7;
+
+
+for (
+    let section = 0;
+    section < solarSections;
+    section++
+) {
+
+    const angleStart =
+        (section / solarSections) *
+        Math.PI *
+        2 +
+        0.025;
+
+    const angleEnd =
+        ((section + 1) /
+        solarSections) *
+        Math.PI *
+        2 -
+        0.025;
+
+
+    const vertices = [];
+
+    const indices = [];
+
+    const columns = 4;
+
+
+    for (
+        let row = 0;
+        row <= solarRows;
+        row++
+    ) {
+
+        const radial =
+            THREE.MathUtils.lerp(
+                solarInnerRadius,
+                solarOuterRadius,
+                row / solarRows
+            );
+
+
+        for (
+            let col = 0;
+            col <= columns;
+            col++
+        ) {
+
+            const angle =
+                THREE.MathUtils.lerp(
+                    angleStart,
+                    angleEnd,
+                    col / columns
+                );
+
+
+            const y =
+                canopyCenterY -
+                canopyDrop *
+                Math.pow(
+                    radial /
+                    canopyRadius,
+                    2
+                );
+
+
+            const liftedY =
+                y + 0.018;
+
+
+            vertices.push(
+
+                radial *
+                Math.cos(angle),
+
+                liftedY,
+
+                radial *
+                Math.sin(angle)
+
+            );
+        }
+    }
+
+
+    for (
+        let row = 0;
+        row < solarRows;
+        row++
+    ) {
+
+        for (
+            let col = 0;
+            col < columns;
+            col++
+        ) {
+
+            const a =
+                row *
+                (columns + 1) +
+                col;
+
+            const b =
+                a + 1;
+
+            const c =
+                a +
+                (columns + 1);
+
+            const d =
+                c + 1;
+
+
+            indices.push(
+                a,
+                c,
+                d
+            );
+
+            indices.push(
+                a,
+                d,
+                b
+            );
+        }
+    }
+
+
+    const solarGeometry =
+        new THREE.BufferGeometry();
+
+
+    solarGeometry.setAttribute(
+        "position",
+
+        new THREE.Float32BufferAttribute(
+            vertices,
+            3
+        )
+    );
+
+
+    solarGeometry.setIndex(
+        indices
+    );
+
+
+    solarGeometry.computeVertexNormals();
+
+
+    const solarPanel =
+        new THREE.Mesh(
+            solarGeometry,
+            solarMaterial
+        );
+
+
+    solarPanel.castShadow =
+        true;
+
+    solarPanel.receiveShadow =
+        true;
+
+
+    solarGroup.add(
+        solarPanel
+    );
+
+
+    /* Radial lines */
+
+    for (
+        let col = 0;
+        col <= columns;
+        col++
+    ) {
+
+        const angle =
+            THREE.MathUtils.lerp(
+                angleStart,
+                angleEnd,
+                col / columns
+            );
+
+
+        const points = [];
+
+
+        for (
+            let row = 0;
+            row <= solarRows;
+            row++
+        ) {
+
+            const radial =
+                THREE.MathUtils.lerp(
+                    solarInnerRadius,
+                    solarOuterRadius,
+                    row / solarRows
+                );
+
+
+            const y =
+                canopyCenterY -
+                canopyDrop *
+                Math.pow(
+                    radial /
+                    canopyRadius,
+                    2
+                ) +
+                0.025;
+
+
+            points.push(
+                new THREE.Vector3(
+                    radial *
+                    Math.cos(angle),
+
+                    y,
+
+                    radial *
+                    Math.sin(angle)
+                )
+            );
+        }
+
+
+        const lineGeometry =
+            new THREE.BufferGeometry()
+            .setFromPoints(points);
+
+
+        const line =
+            new THREE.Line(
+                lineGeometry,
+                solarGridMaterial
+            );
+
+
+        solarGroup.add(
+            line
+        );
+    }
+
+
+    /* Horizontal curved lines */
+
+    for (
+        let row = 1;
+        row < solarRows;
+        row++
+    ) {
+
+        const radial =
+            THREE.MathUtils.lerp(
+                solarInnerRadius,
+                solarOuterRadius,
+                row / solarRows
+            );
+
+
+        const points = [];
+
+
+        for (
+            let col = 0;
+            col <= 12;
+            col++
+        ) {
+
+            const angle =
+                THREE.MathUtils.lerp(
+                    angleStart,
+                    angleEnd,
+                    col / 12
+                );
+
+
+            const y =
+                canopyCenterY -
+                canopyDrop *
+                Math.pow(
+                    radial /
+                    canopyRadius,
+                    2
+                ) +
+                0.025;
+
+
+            points.push(
+                new THREE.Vector3(
+                    radial *
+                    Math.cos(angle),
+
+                    y,
+
+                    radial *
+                    Math.sin(angle)
+                )
+            );
+        }
+
+
+        const lineGeometry =
+            new THREE.BufferGeometry()
+            .setFromPoints(points);
+
+
+        const line =
+            new THREE.Line(
+                lineGeometry,
+                solarGridMaterial
+            );
+
+
+        solarGroup.add(
+            line
+        );
+    }
+}
+
+
+/* =========================================================
+   SOLAR ENERGY RING
+========================================================= */
+
+const solarEnergyRing =
+    new THREE.Mesh(
+
+        new THREE.TorusGeometry(
+            0.72,
+            0.018,
+            10,
+            64
+        ),
+
+        solarGridMaterial
+    );
+
+
+solarEnergyRing.rotation.x =
+    Math.PI / 2;
+
+
+solarEnergyRing.position.y =
+    canopyCenterY +
+    0.03;
+
+
+umbrella.add(
+    solarEnergyRing
+);
+
+
+/* =========================================================
+   SOLAR POWER INDICATOR
+========================================================= */
+
+const solarLight =
+    new THREE.PointLight(
+        0x008cff,
+        2,
+        5
+    );
+
+
+solarLight.position.set(
+    0,
+    canopyCenterY,
+    0
+);
+
+
+umbrella.add(
+    solarLight
+);
+
+
+/* =========================================================
+   UMBRELLA RIBS
+========================================================= */
+
+const ribCount =
+    12;
+
+
+for (
+    let i = 0;
+    i < ribCount;
+    i++
+) {
+
+    const angle =
+        (i / ribCount) *
+        Math.PI *
+        2;
+
+
+    const center =
+        new THREE.Vector3(
+            0,
+            canopyCenterY,
+            0
+        );
+
+
+    const edge =
+        new THREE.Vector3(
+
+            Math.cos(angle) *
+            canopyRadius,
+
+            canopyCenterY -
+            canopyDrop,
+
+            Math.sin(angle) *
+            canopyRadius
+
+        );
+
+
+    const rib =
+        makeCylinderBetween(
+            center,
+            edge,
+            0.036,
+            darkMetal,
+            8
+        );
+
+
+    umbrella.add(
+        rib
+    );
+
+
+    /* Blue LED */
+
+    const ledStart =
+        new THREE.Vector3(
+
+            Math.cos(angle) *
+            0.65,
+
+            canopyCenterY -
+            0.06,
+
+            Math.sin(angle) *
+            0.65
+
+        );
+
+
+    const ledEnd =
+        new THREE.Vector3(
+
+            Math.cos(angle) *
+            2.95,
+
+            canopyCenterY -
+            canopyDrop *
+            0.84,
+
+            Math.sin(angle) *
+            2.95
+
+        );
+
+
+    const led =
+        makeCylinderBetween(
+            ledStart,
+            ledEnd,
+            0.018,
+            blueMaterial,
+            6
+        );
+
+
+    umbrella.add(
+        led
+    );
+
+
+    /* Tip light */
+
+    const tip =
+        new THREE.Mesh(
+
+            new THREE.SphereGeometry(
+                0.055,
+                12,
+                12
+            ),
+
+            cyanMaterial
+        );
+
+
+    tip.position.copy(
+        edge
+    );
+
+
+    umbrella.add(
+        tip
+    );
+}
+
+
+/* =========================================================
+   TOP HUB
+========================================================= */
+
+const topHub =
+    new THREE.Mesh(
+
+        new THREE.CylinderGeometry(
+            0.55,
+            0.55,
+            0.3,
+            48
+        ),
+
+        blackMetal
+    );
+
+
+topHub.position.y =
+    canopyCenterY;
+
+
+umbrella.add(
+    topHub
+);
+
+
+/* =========================================================
+   SHAFT
+========================================================= */
+
+const shaft =
+    new THREE.Mesh(
+
+        new THREE.CylinderGeometry(
+            0.11,
+            0.14,
+            3.25,
+            32
+        ),
+
+        darkMetal
+    );
+
+
+shaft.position.y =
+    1.55;
+
+
+shaft.castShadow =
+    true;
+
+
+umbrella.add(
+    shaft
+);
+
+
+/* =========================================================
+   LARGE CENTRAL FAN
+========================================================= */
+
+const fan =
+    new THREE.Group();
+
+
+fan.position.set(
+    0,
+    2.72,
+    0
+);
+
+
+umbrella.add(
+    fan
+);
+
+
+/* =========================================================
+   FAN CONNECTOR
+========================================================= */
+
+const fanConnector =
+    new THREE.Mesh(
+
+        new THREE.CylinderGeometry(
+            0.27,
+            0.27,
+            0.28,
+            40
+        ),
+
+        blackMetal
+    );
+
+
+fanConnector.position.y =
+    0.30;
+
+
+fan.add(
+    fanConnector
+);
+
+
+/* =========================================================
+   FAN HOUSING
+========================================================= */
+
+const fanHousing =
+    new THREE.Mesh(
+
+        new THREE.CylinderGeometry(
+            0.62,
+            0.62,
+            0.38,
+            64
+        ),
+
+        fanDark
+    );
+
+
+fanHousing.castShadow =
+    true;
+
+
+fan.add(
+    fanHousing
+);
+
+
+/* =========================================================
+   FAN BLUE OUTER RING
+========================================================= */
+
+const fanOuterRing =
+    new THREE.Mesh(
+
+        new THREE.TorusGeometry(
+            0.59,
+            0.07,
+            20,
+            96
+        ),
+
+        cyanMaterial
+    );
+
+
+fanOuterRing.rotation.x =
+    Math.PI / 2;
+
+
+fan.add(
+    fanOuterRing
+);
+
+
+/* Secondary ring */
+
+const fanInnerRing =
+    new THREE.Mesh(
+
+        new THREE.TorusGeometry(
+            0.50,
+            0.035,
+            16,
+            96
+        ),
+
+        darkMetal
+    );
+
+
+fanInnerRing.rotation.x =
+    Math.PI / 2;
+
+
+fan.add(
+    fanInnerRing
+);
+
+
+/* =========================================================
+   FAN INTERIOR
+========================================================= */
+
+const fanFace =
+    new THREE.Mesh(
+
+        new THREE.CylinderGeometry(
+            0.49,
+            0.49,
+            0.055,
+            64
+        ),
+
+        new THREE.MeshStandardMaterial({
+
+            color:
+                0x070b10,
+
+            roughness:
+                0.32,
+
+            metalness:
+                0.72
+        })
+    );
+
+
+fanFace.position.y =
+    -0.205;
+
+
+fan.add(
+    fanFace
+);
+
+
+/* =========================================================
+   FAN BLADES
+========================================================= */
+
+const bladeGroup =
+    new THREE.Group();
+
+
+bladeGroup.position.y =
+    -0.26;
+
+
+fan.add(
+    bladeGroup
+);
+
+
+const bladeCount =
+    12;
+
+
+for (
+    let i = 0;
+    i < bladeCount;
+    i++
+) {
+
+    const angle =
+        (i / bladeCount) *
+        Math.PI *
+        2;
+
+
+    const shape =
+        new THREE.Shape();
+
+
+    shape.moveTo(
+        0,
+        0
+    );
+
+
+    shape.lineTo(
+        0.10,
+        0.05
+    );
+
+
+    shape.lineTo(
+        0.39,
+        0.14
+    );
+
+
+    shape.lineTo(
+        0.45,
+        0.07
+    );
+
+
+    shape.lineTo(
+        0.31,
+        -0.07
+    );
+
+
+    shape.lineTo(
+        0.08,
+        -0.04
+    );
+
+
+    shape.closePath();
+
+
+    const geometry =
+        new THREE.ExtrudeGeometry(
+            shape,
+            {
+                depth: 0.025,
+                bevelEnabled: false
+            }
+        );
+
+
+    geometry.center();
+
+
+    const blade =
+        new THREE.Mesh(
+            geometry,
+            fanBladeMaterial
+        );
+
+
+    const bladePivot =
+        new THREE.Group();
+
+
+    blade.position.set(0.24, 0, 0);
+
+
+    blade.rotation.x = 0.25;
+
+
+    bladePivot.add(blade);
+
+
+    bladePivot.rotation.y = angle;
+
+
+    bladeGroup.add(
+        bladePivot
+    );
+}
+
+
+/* =========================================================
+   FAN MOTOR
+========================================================= */
+
+const motor =
+    new THREE.Mesh(
+
+        new THREE.CylinderGeometry(
+            0.14,
+            0.14,
+            0.14,
+            40
+        ),
+
+        blackMetal
+    );
+
+
+motor.position.y =
+    -0.30;
+
+
+fan.add(
+    motor
+);
+
+
+/* Motor blue ring */
+
+const motorRing =
+    new THREE.Mesh(
+
+        new THREE.TorusGeometry(
+            0.105,
+            0.018,
+            12,
+            48
+        ),
+
+        blueMaterial
+    );
+
+
+motorRing.rotation.x =
+    Math.PI / 2;
+
+
+motorRing.position.y =
+    -0.38;
+
+
+fan.add(
+    motorRing
+);
+
+
+/* =========================================================
+   FAN GRILLE
+========================================================= */
+
+const grille =
+    new THREE.Group();
+
+
+grille.position.y =
+    -0.40;
+
+
+fan.add(
+    grille
+);
+
+
+/* Circular rings */
+
+for (
+    let radius = 0.12;
+    radius <= 0.44;
+    radius += 0.075
+) {
+
+    const ring =
+        new THREE.Mesh(
+
+            new THREE.TorusGeometry(
+                radius,
+                0.012,
+                8,
+                64
+            ),
+
+            fanDark
+        );
+
+
+    ring.rotation.x =
+        Math.PI / 2;
+
+
+    grille.add(
+        ring
+    );
+}
+
+
+/* Radial grille */
+
+const grilleBars =
+    16;
+
+
+for (
+    let i = 0;
+    i < grilleBars;
+    i++
+) {
+
+    const angle =
+        (i / grilleBars) *
+        Math.PI *
+        2;
+
+
+    const bar =
+        new THREE.Mesh(
+
+            new THREE.BoxGeometry(
+                0.014,
+                0.88,
+                0.014
+            ),
+
+            fanDark
+        );
+
+
+    bar.position.set(
+
+        Math.cos(angle) *
+        0.22,
+
+        0,
+
+        Math.sin(angle) *
+        0.22
+
+    );
+
+
+    bar.rotation.y =
+        -angle;
+
+
+    grille.add(
+        bar
+    );
+}
+
+
+/* =========================================================
+   FAN LIGHT
+========================================================= */
+
+const fanLight =
+    new THREE.PointLight(
+        0x009cff,
+        6,
+        4.5
+    );
+
+
+fanLight.position.set(
+    0,
+    2.45,
+    0
+);
+
+
+umbrella.add(
+    fanLight
+);
+
+
+/* =========================================================
+   HANDLE
+========================================================= */
+
+const handle =
+    new THREE.Group();
+
+
+handle.position.y =
+    -0.35;
+
+
+umbrella.add(
+    handle
+);
+
+
+/* Handle body */
+
+const handleBody =
+    new THREE.Mesh(
+
+        new THREE.CylinderGeometry(
+            0.34,
+            0.29,
+            2.25,
+            48
+        ),
+
+        blackMetal
+    );
+
+
+handleBody.position.y =
+    -1.05;
+
+
+handleBody.castShadow =
+    true;
+
+
+handle.add(
+    handleBody
+);
+
+
+/* =========================================================
+   POWER BUTTON
+========================================================= */
+
+const powerButton =
+    new THREE.Mesh(
+
+        new THREE.CylinderGeometry(
+            0.13,
+            0.13,
+            0.07,
+            32
+        ),
+
+        cyanMaterial
+    );
+
+
+powerButton.rotation.z =
+    Math.PI / 2;
+
+
+powerButton.position.set(
+    0.34,
+    -0.63,
+    0
+);
+
+
+handle.add(
+    powerButton
+);
+
+
+/* Button ring */
+
+const powerRing =
+    new THREE.Mesh(
+
+        new THREE.TorusGeometry(
+            0.145,
+            0.024,
+            12,
+            32
+        ),
+
+        darkMetal
+    );
+
+
+powerRing.rotation.y =
+    Math.PI / 2;
+
+
+powerRing.position.copy(
+    powerButton.position
+);
+
+
+handle.add(
+    powerRing
+);
+
+
+/* =========================================================
+   BATTERY INDICATORS
+========================================================= */
+
+for (
+    let i = 0;
+    i < 5;
+    i++
+) {
+
+    const indicator =
+        new THREE.Mesh(
+
+            new THREE.SphereGeometry(
+                0.045,
+                12,
+                12
+            ),
+
+            cyanMaterial
+        );
+
+
+    indicator.position.set(
+
+        0.30,
+
+        -0.22 -
+        i * 0.22,
+
+        0
+
+    );
+
+
+    handle.add(
+        indicator
+    );
+}
+
+
+/* =========================================================
+   HANDLE GRIP RINGS
+========================================================= */
+
+for (
+    let i = 0;
+    i < 4;
+    i++
+) {
+
+    const grip =
+        new THREE.Mesh(
+
+            new THREE.TorusGeometry(
+                0.315,
+                0.017,
+                8,
+                48
+            ),
+
+            darkMetal
+        );
+
+
+    grip.rotation.x =
+        Math.PI / 2;
+
+
+    grip.position.y =
+        -0.28 -
+        i * 0.48;
+
+
+    handle.add(
+        grip
+    );
+}
+
+
+/* =========================================================
+   WRIST STRAP
+========================================================= */
+
+const strapCurve =
+    new THREE.CatmullRomCurve3([
+
+        new THREE.Vector3(
+            -0.31,
+            -1.5,
+            0
+        ),
+
+        new THREE.Vector3(
+            -0.62,
+            -1.9,
+            0.08
+        ),
+
+        new THREE.Vector3(
+            -0.36,
+            -2.27,
+            0
+        ),
+
+        new THREE.Vector3(
+            -0.05,
+            -1.9,
+            0
+        )
+
+    ]);
+
+
+const strapGeometry =
+    new THREE.TubeGeometry(
+        strapCurve,
+        40,
+        0.045,
+        8,
+        false
+    );
+
+
+const strap =
+    new THREE.Mesh(
+        strapGeometry,
+        blackMetal
+    );
+
+
+handle.add(
+    strap
+);
+
+
+/* =========================================================
+   UPPER COLLAR
+========================================================= */
+
+const collar =
+    new THREE.Mesh(
+
+        new THREE.CylinderGeometry(
+            0.38,
+            0.30,
+            0.28,
+            40
+        ),
+
+        blackMetal
+    );
+
+
+collar.position.y =
+    2.97;
+
+
+umbrella.add(
+    collar
+);
+
+
+/* =========================================================
+   GROUND
+========================================================= */
+
+const ground =
+    new THREE.Mesh(
+
+        new THREE.CircleGeometry(
+            9,
+            64
+        ),
+
+        new THREE.MeshStandardMaterial({
+
+            color:
+                0x17212c,
+
+            roughness:
+                0.78,
+
+            metalness:
+                0.15
+        })
+    );
+
+
+ground.rotation.x =
+    -Math.PI / 2;
+
+
+ground.position.y =
+    -2.75;
+
+
+ground.receiveShadow =
+    true;
+
+
+scene.add(
+    ground
+);
+
+
+/* =========================================================
+   FLOOR BLUE GLOW
+========================================================= */
+
+const floorGlow =
+    new THREE.Mesh(
+
+        new THREE.CircleGeometry(
+            3.8,
+            64
+        ),
+
+        new THREE.MeshBasicMaterial({
+
+            color:
+                0x0069ad,
+
+            transparent:
+                true,
+
+            opacity:
+                0.13
+        })
+    );
+
+
+floorGlow.rotation.x =
+    -Math.PI / 2;
+
+
+floorGlow.position.y =
+    -2.73;
+
+
+scene.add(
+    floorGlow
+);
+
+
+/* =========================================================
+   ANIMATION
+========================================================= */
+
+const clock =
+    new THREE.Clock();
+
+
+function animate() {
+
+    requestAnimationFrame(
+        animate
+    );
+
+
+    const time =
+        clock.getElapsedTime();
+
+
+    /* Fan rotation around the vertical Y-axis */
+
+    bladeGroup.rotation.y =
+        time * 5;
+
+
+    /* Solar energy pulse */
+
+    const solarPulse =
+        0.7 +
+        Math.sin(
+            time * 3
+        ) *
+        0.3;
+
+
+    solarEnergyRing.scale.set(
+        1 +
+        solarPulse * 0.035,
+
+        1 +
+        solarPulse * 0.035,
+
+        1 +
+        solarPulse * 0.035
+    );
+
+
+    /* Blue lighting pulse */
+
+    blueLight.intensity =
+        7 +
+        solarPulse * 4;
+
+
+    fanLight.intensity =
+        4 +
+        solarPulse * 2;
+
+
+    solarLight.intensity =
+        1.5 +
+        solarPulse;
+
+
+    /* Subtle floating effect */
+
+    umbrella.position.y =
+        Math.sin(
+            time * 1.2
+        ) *
+        0.025;
+
+
+    controls.update();
+
+
+    renderer.render(
+        scene,
+        camera
+    );
+}
+
+
+/* =========================================================
+   RESIZE
+========================================================= */
+
+window.addEventListener(
+    "resize",
+    () => {
+
+        camera.aspect =
+            window.innerWidth /
+            window.innerHeight;
+
+
+        camera.updateProjectionMatrix();
+
+
+        renderer.setSize(
+            window.innerWidth,
+            window.innerHeight
+        );
+
+    }
+);
+
+
+/* =========================================================
+   LOADING
+========================================================= */
+
+setTimeout(
+    () => {
+
+        const loading =
+            document.getElementById(
+                "loading"
+            );
+
+        if (loading) {
+            loading.style.display =
+                "none";
+        }
+
+    },
+    1000
+);
+
+
+/* =========================================================
+   START
+========================================================= */
+
+animate();
+
+</script>
+
+</body>
+</html>
